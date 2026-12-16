@@ -406,7 +406,7 @@ export function LiveTvPlayer({ media }: { media: TvChannel }) {
   };
 
   useEffect(() => {
-    checkNetwork();
+    const t = setTimeout(checkNetwork, 0);
 
     const connection = (
       navigator as Navigator & {
@@ -431,6 +431,7 @@ export function LiveTvPlayer({ media }: { media: TvChannel }) {
     );
 
     return () => {
+      clearTimeout(t);
       connection?.removeEventListener?.(
         "change",
         onConnectionChange
@@ -438,11 +439,19 @@ export function LiveTvPlayer({ media }: { media: TvChannel }) {
     };
   }, []);
 
-  useEffect(() => {
+  const [prevMedia, setPrevMedia] = useState({
+    id: media.id,
+    quality: media.quality,
+  });
+  if (
+    prevMedia.id !== media.id ||
+    prevMedia.quality !== media.quality
+  ) {
+    setPrevMedia({ id: media.id, quality: media.quality });
     setSelectedQuality(media.quality ?? "unknown");
     setVariantOffset(0);
     setFailureReason(null);
-  }, [media.id, media.quality]);
+  }
 
   useEffect(() => {
     let cancelled = false;

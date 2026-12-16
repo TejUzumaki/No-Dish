@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Film, BookOpen, Radio, Heart, History, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Film, BookOpen, Radio, Heart, Sparkles } from "lucide-react";
 
 /**
  * "Browse the Hall" — a compact row of large quick-nav tiles that jump to the
@@ -11,12 +12,17 @@ import { Film, BookOpen, Radio, Heart, History, Sparkles } from "lucide-react";
 const NAV = [
   { id: "movies", label: "Films", desc: "Cinema", icon: Film },
   { id: "books", label: "Books", desc: "Gutenberg literature", icon: BookOpen },
-  { id: "live", label: "Live TV", desc: "Open IPTV channels", icon: Radio },
+  { id: "live-tv-route", label: "Live TV", desc: "Open IPTV channels", icon: Radio },
   { id: "library", label: "Library", desc: "Your saved titles", icon: Heart },
 ];
 
 export function BrowseNav() {
+  const router = useRouter();
   const scrollTo = (id: string) => {
+    if (id === "live-tv-route") {
+      router.push("/live-tv");
+      return;
+    }
     const el = document.getElementById(id);
     if (el) {
       const top = el.getBoundingClientRect().top + window.scrollY - 80;

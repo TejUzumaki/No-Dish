@@ -111,7 +111,6 @@ function Home() {
   // Phase 2: the hero is intentionally movie-only.
   // Books and TV remain independent sections below.
   const movies = useShelf("movie", "featured", 8);
-  const favorites = useOnboarding((s) => s.favorites);
 
   const movieHeroItems = movies.items;
 
@@ -141,7 +140,7 @@ function Home() {
             <CategoryRail config={BOOKS_RAIL} />
           </div>
           <CollectionsRail />
-          {favorites.length > 0 && <LibrarySection />}
+          <LibrarySection />
         </div>
       </main>
       <Footer />
@@ -162,14 +161,20 @@ function LibrarySection() {
           </p>
         </div>
       </div>
-      <motion.div
-        layout
-        className="premium-scroll mt-4 flex gap-4 overflow-x-auto pb-2"
-      >
-        {favorites.map((m, i) => (
-          <MediaCard key={m.id} media={m} index={i} />
-        ))}
-      </motion.div>
+      {favorites.length === 0 ? (
+        <p className="mt-4 rounded-2xl border border-dashed border-border/60 p-6 text-sm leading-relaxed text-muted-foreground">
+          Nothing saved yet. Tap the heart on any film or book and it will wait for you here.
+        </p>
+      ) : (
+        <motion.div
+          layout
+          className="premium-scroll mt-4 flex gap-4 overflow-x-auto pb-2"
+        >
+          {favorites.map((m, i) => (
+            <MediaCard key={m.id} media={m} index={i} />
+          ))}
+        </motion.div>
+      )}
     </section>
   );
 }
@@ -187,11 +192,14 @@ export function TvExperience() {
     (item): item is TvChannel => item.kind === "tv"
   );
 
+  const [lastTvMode, setLastTvMode] = useState(tvMode);
+  if (lastTvMode !== tvMode) {
+    setLastTvMode(tvMode);
+    if (!tvMode) setChannelBrowserOpen(false);
+  }
+
   useEffect(() => {
-    if (!tvMode) {
-      setChannelBrowserOpen(false);
-      return;
-    }
+    if (!tvMode) return;
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {

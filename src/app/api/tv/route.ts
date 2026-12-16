@@ -241,10 +241,11 @@ async function fetchSource(
 
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 12000);
+  }, 8000);
 
   try {
     const response = await fetch(source.url, {
+      next: { revalidate: 300 },
       headers: {
         Accept: "audio/x-mpegurl, text/plain",
       },

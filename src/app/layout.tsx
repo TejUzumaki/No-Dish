@@ -61,6 +61,12 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Warm up the media origins early — posters/covers start downloading
+            the moment the browser sees them instead of after a cold DNS+TLS. */}
+        <link rel="preconnect" href="https://archive.org" />
+        <link rel="preconnect" href="https://www.gutenberg.org" />
+        <link rel="preconnect" href="https://iptv-org.github.io" />
+        <link rel="dns-prefetch" href="https://en.wikipedia.org" />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body

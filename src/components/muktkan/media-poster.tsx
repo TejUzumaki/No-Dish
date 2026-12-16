@@ -11,7 +11,7 @@ import type { Media } from "@/lib/types";
  * sandbox — onError never fires because the request just times out, so a
  * load-timeout forces the branded fallback to show instead of a dark void).
  */
-const LOAD_TIMEOUT_MS = 4500;
+const LOAD_TIMEOUT_MS = 2500;
 
 export function MediaPoster({
   media,
