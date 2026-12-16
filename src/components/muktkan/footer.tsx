@@ -67,7 +67,7 @@ export function Footer() {
               </FooterLink>
 
               <FooterLink
-                href="#live"
+                href="/live-tv"
                 icon={<Radio className="h-3.5 w-3.5" />}
               >
                 Live TV

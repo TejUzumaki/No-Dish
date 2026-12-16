@@ -24,7 +24,7 @@ interface CuratedBook {
   category: "fiction" | "mystery" | "adventure" | "history" | "philosophy" | "poetry" | "children" | "scifi";
 }
 
-async function fetchGutendex(topic: string, search: string, timeoutMs = 5000) {
+async function fetchGutendex(topic: string, search: string, timeoutMs = 2500) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -37,6 +37,7 @@ async function fetchGutendex(topic: string, search: string, timeoutMs = 5000) {
       url.searchParams.set("sort", "popular");
     }
     const res = await fetch(url, {
+      next: { revalidate: 1800 },
       signal: ctrl.signal,
       headers: {
         Accept: "application/json, text/plain, */*",

@@ -19,7 +19,7 @@ const COLLECTIONS: Record<string, string> = {
   classics: "collection:feature_films AND mediatype:movies",
 };
 
-async function searchArchive(query: string, rows: number, timeoutMs = 5000) {
+async function searchArchive(query: string, rows: number, timeoutMs = 2500) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -32,6 +32,7 @@ async function searchArchive(query: string, rows: number, timeoutMs = 5000) {
     url.searchParams.append("page", "1");
     url.searchParams.set("output", "json");
     const res = await fetch(url, {
+      next: { revalidate: 900 },
       signal: ctrl.signal,
       headers: {
         Accept: "application/json",

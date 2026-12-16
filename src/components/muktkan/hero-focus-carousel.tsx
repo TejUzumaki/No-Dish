@@ -147,9 +147,12 @@ export function HeroFocusCarousel({ items }: { items: Media[] }) {
   if (sig !== prevSig) {
     setPrevSig(sig);
     setFocused(items[0] ?? null);
-    focusedIdx.current = 0;
     setArtwork({ src: null, ready: false });
   }
+
+  useEffect(() => {
+    focusedIdx.current = 0;
+  }, [sig]);
 
   const getCenteredIndex = useCallback(() => {
     const scroller = scrollerRef.current;
@@ -626,6 +629,8 @@ export function HeroFocusCarousel({ items }: { items: Media[] }) {
               onClick={() => {
                 if (index !== focusedIdx.current) {
                   scrollToItem(index);
+                } else {
+                  useViewer.getState().openDetails(media);
                 }
               }}
               className={cn(

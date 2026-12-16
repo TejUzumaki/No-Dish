@@ -87,7 +87,7 @@ function LastWatchedCard({
 
   const initial =
     channel.title
-      .replace(/^The\\s+|^A\\s+|^An\\s+/i, "")
+      .replace(/^The\s+|^A\s+|^An\s+/i, "")
       .trim()
       .charAt(0)
       .toUpperCase() || "T";
