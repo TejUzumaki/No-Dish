@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Rozha+One&family=Yatra+One&family=Mukta:wght@400;600;700;800&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -362,3 +363,102 @@ h1, h2, .display-font {
   background-clip: text;
   color: transparent;
 }
+
+/* ==== NO-DISH · Indian Maximalism (Phase 1) ==== */
+:root {
+  --brand: oklch(0.8 0.16 75);
+  --ind-saffron: oklch(0.8 0.16 75);
+  --ind-marigold: oklch(0.85 0.14 85);
+  --ind-rani: oklch(0.62 0.24 350);
+  --ind-peacock: oklch(0.55 0.12 240);
+  --ind-henna: oklch(0.52 0.1 145);
+  --ind-gold: oklch(0.87 0.11 92);
+  --ind-night: oklch(0.19 0.04 285);
+  --ind-night-2: oklch(0.24 0.05 300);
+  --background: var(--ind-night);
+  --foreground: oklch(0.93 0.03 85);
+}
+
+body {
+  background-color: var(--ind-night);
+  background-image:
+    radial-gradient(1200px 700px at 12% -8%, color-mix(in oklch, var(--ind-rani) 22%, transparent), transparent 60%),
+    radial-gradient(1000px 600px at 88% 0%, color-mix(in oklch, var(--ind-saffron) 16%, transparent), transparent 55%),
+    radial-gradient(900px 700px at 50% 110%, color-mix(in oklch, var(--ind-peacock) 20%, transparent), transparent 60%);
+  background-attachment: fixed;
+  color: var(--foreground);
+}
+
+::selection {
+  background: color-mix(in oklch, var(--ind-saffron) 55%, transparent);
+  color: var(--ind-night);
+}
+
+h1, h2, h3 {
+  font-family: "Rozha One", "Yatra One", Georgia, serif;
+}
+
+.indian-heading {
+  font-family: "Rozha One", "Yatra One", Georgia, serif;
+  background-image: linear-gradient(100deg, var(--ind-saffron), var(--ind-gold) 45%, var(--ind-rani));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: 0.01em;
+}
+
+.indian-sub {
+  font-family: "Mukta", system-ui, sans-serif;
+  color: color-mix(in oklch, var(--ind-gold) 70%, white);
+  opacity: 0.85;
+}
+
+.indian-page {
+  padding: 24px 16px 48px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.indian-page-head {
+  text-align: center;
+  margin: 12px 0 20px;
+}
+
+.indian-page-head h1 {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  margin: 8px 0;
+}
+
+.indian-card {
+  border: 1px solid color-mix(in oklch, var(--ind-gold) 40%, transparent);
+  border-radius: 18px;
+  background: linear-gradient(160deg, color-mix(in oklch, var(--ind-night-2) 88%, transparent), color-mix(in oklch, var(--ind-night) 92%, transparent));
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--ind-gold) 14%, transparent),
+    0 10px 40px color-mix(in oklch, black 45%, transparent),
+    inset 0 1px 0 color-mix(in oklch, var(--ind-gold) 22%, transparent);
+}
+
+.indian-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid color-mix(in oklch, var(--ind-gold) 45%, transparent);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-family: "Mukta", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ind-gold);
+  background: color-mix(in oklch, var(--ind-saffron) 10%, transparent);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.indian-divider {
+  height: 1px;
+  margin: 18px auto;
+  max-width: 420px;
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--ind-gold) 60%, transparent), transparent);
+}
+/* ==== end Indian Maximalism ==== */
