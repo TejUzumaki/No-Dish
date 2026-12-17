@@ -38,6 +38,7 @@ export function BrowseNav() {
           Browse the Hall
         </h2>
       </div>
+      <div className="ornament-rule mb-4 max-w-md" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {NAV.map((n, i) => {
           const Icon = n.icon;

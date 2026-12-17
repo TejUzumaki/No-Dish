@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Media, MediaKind } from "./types";
+import { useOnboarding } from "./store";
+import { isMature, applyFamilyFilter } from "./content-rating";
 
 interface ShelfResult {
   items: Media[];
@@ -35,6 +37,7 @@ function fetchShelf(
 export function useShelf(kind: MediaKind, category: string, limit = 24) {
   const key = `${kind}:${category}:${limit}`;
   const path = kind === "movie" ? "movies" : kind === "book" ? "books" : "tv";
+  const familyMode = useOnboarding((s) => s.familyMode);
 
   // Seed state from cache so repeat visits render instantly (no skeleton flash).
   const [items, setItems] = useState<Media[]>(
@@ -78,10 +81,18 @@ export function useShelf(kind: MediaKind, category: string, limit = 24) {
     };
   }, [key, path, category, limit]);
 
-  return { items, loading, error };
+  // Family gate: hide mature titles when family mode is on (reactive).
+  const visible = useMemo(
+    () => (familyMode ? items.filter((m) => !isMature(m)) : items),
+    [items, familyMode]
+  );
+
+  return { items: visible, loading, error };
 }
 
-/** Cross-source search — used by the full-screen search overlay. */
+/** Cross-source search — used by the full-screen search overlay.
+ * Family ON: mature titles are hidden. Family OFF: family-safe matches
+ * are still ranked above mature ones, never the other way around. */
 export async function searchAll(query: string): Promise<Media[]> {
   const q = query.trim();
   if (q.length < 2) return [];
@@ -93,5 +104,5 @@ export async function searchAll(query: string): Promise<Media[]> {
       .then((r) => r.json())
       .catch(() => ({ items: [] })),
   ]);
-  return [...(b.items ?? []), ...(m.items ?? [])];
+  return applyFamilyFilter([...(b.items ?? []), ...(m.items ?? [])]);
 }

@@ -6,7 +6,7 @@ import { useViewer } from "@/lib/viewer-store";
 import { AvatarArt } from "@/lib/avatars";
 import { NodishMark } from "./onboarding";
 import { cn } from "@/lib/utils";
-import { Search, Moon, Sun, ChevronDown, Pencil, Heart, X, Keyboard } from "lucide-react";
+import { Search, Moon, Sun, ChevronDown, Pencil, Heart, X, Keyboard, Shield } from "lucide-react";
 
 export function TopBar() {
   const profile = useOnboarding((s) => s.profile);
@@ -34,7 +34,7 @@ export function TopBar() {
         <a href="#top" className="flex items-center gap-2.5">
           <NodishMark size={32} />
           <div className="leading-tight">
-            <p className="text-base font-semibold tracking-tight">NO-DISH</p>
+            <p className="display-font text-base font-semibold tracking-tight gold-gradient-text">NO-DISH</p>
             <p className="-mt-0.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Media without the dish</p>
           </div>
         </a>
@@ -116,6 +116,8 @@ function ProfileChip({
   favCount: number;
   onEdit: () => void;
 }) {
+  const familyMode = useOnboarding((s) => s.familyMode);
+  const setFamilyMode = useOnboarding((s) => s.setFamilyMode);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -163,6 +165,30 @@ function ProfileChip({
           >
             <Heart className="h-4 w-4 text-muted-foreground" /> My library
           </a>
+          <button
+            onClick={() => setFamilyMode(!familyMode)}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition hover:bg-card/70"
+            aria-pressed={familyMode}
+          >
+            <Shield className="h-4 w-4 text-muted-foreground" />
+            <span className="flex-1 text-left">Family-friendly</span>
+            <span
+              className={cn(
+                "relative h-5 w-8 shrink-0 rounded-full transition-colors",
+                familyMode ? "brand-bg" : "bg-muted-foreground/30"
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all",
+                  familyMode ? "left-[18px]" : "left-0.5"
+                )}
+              />
+            </span>
+          </button>
+          <p className="px-3 pb-1 pt-0.5 text-[10px] leading-relaxed text-muted-foreground">
+            Hides titles flagged as adult-only. Off still ranks family-safe results first.
+          </p>
         </div>
       )}
     </div>

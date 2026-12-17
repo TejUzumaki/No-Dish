@@ -13,6 +13,8 @@ interface OnboardingState {
   accentIsCustom: boolean;
   orientation: ReadingOrientation;
   theme: "dark" | "light";
+  /** When true (default), mature-flagged titles are hidden across the app. */
+  familyMode: boolean;
   favorites: Media[];
   /** Most-recently-opened items (details or player), newest first, capped. */
   recentlyViewed: Media[];
@@ -23,6 +25,7 @@ interface OnboardingState {
   setAccent: (accent: string, name: string, isCustom?: boolean) => void;
   setOrientation: (o: ReadingOrientation) => void;
   setTheme: (t: "dark" | "light") => void;
+  setFamilyMode: (v: boolean) => void;
   completeOnboarding: () => void;
   resetOnboarding: () => void;
   toggleFavorite: (media: Media) => void;
@@ -44,6 +47,7 @@ export const useOnboarding = create<OnboardingState>()(
       accentIsCustom: false,
       orientation: "scroll",
       theme: "dark",
+      familyMode: true,
       favorites: [],
       recentlyViewed: [],
       readingProgress: {},
@@ -54,6 +58,7 @@ export const useOnboarding = create<OnboardingState>()(
         set({ accent, accentName, accentIsCustom }),
       setOrientation: (orientation) => set({ orientation }),
       setTheme: (theme) => set({ theme }),
+      setFamilyMode: (familyMode) => set({ familyMode }),
       completeOnboarding: () => set({ onboarded: true }),
       resetOnboarding: () => set({ onboarded: false }),
       toggleFavorite: (media) =>

@@ -10,6 +10,7 @@ import { X, Play, BookOpen, Radio, Heart, Share2, Clock, Globe, Tag, Sparkles, B
 import { useOnboarding } from "@/lib/store";
 import { useToast } from "./toast";
 import { CURATED_MOVIES, curatedToMedia } from "@/lib/movie-catalog";
+import { applyFamilyFilter } from "@/lib/content-rating";
 import { CURATED_BOOKS, curatedBookToMedia } from "@/lib/book-catalog";
 import type { Media } from "@/lib/types";
 
@@ -262,11 +263,15 @@ function MoreLikeThis({ media }: { media: Media }) {
   const openDetails = useViewer((s) => s.openDetails);
   const recs = useMemo<Media[]>(() => {
     if (media.kind === "movie") {
-      const pool = CURATED_MOVIES.filter((m) => m.identifier !== media.identifier).map(curatedToMedia);
+      const pool = applyFamilyFilter(
+        CURATED_MOVIES.filter((m) => m.identifier !== media.identifier).map(curatedToMedia)
+      );
       return pickRecs(pool, media.id, 6);
     }
     if (media.kind === "book") {
-      const pool = CURATED_BOOKS.filter((b) => b.gutenbergId !== media.gutenbergId).map(curatedBookToMedia);
+      const pool = applyFamilyFilter(
+        CURATED_BOOKS.filter((b) => b.gutenbergId !== media.gutenbergId).map(curatedBookToMedia)
+      );
       return pickRecs(pool, media.id, 6);
     }
     return [];

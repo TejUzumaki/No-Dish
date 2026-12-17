@@ -257,3 +257,108 @@
 .rise-in {
   animation: muktkan-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* =============================================================
+   INDIAN MAXIMALIST LAYER — v1
+   Jewel-ink canvas, gold ornament, a serif display voice.
+   These definitions come last, so they win the cascade.
+   ============================================================= */
+
+:root {
+  --gold: oklch(0.78 0.13 85);
+  --gold-soft: color-mix(in oklch, var(--gold) 18%, transparent);
+  --background: oklch(0.975 0.014 85);
+  --foreground: oklch(0.25 0.03 25);
+  --card: oklch(0.988 0.008 85);
+  --border: oklch(0.5 0.06 40 / 22%);
+  --muted: oklch(0.94 0.016 85);
+  --muted-foreground: oklch(0.48 0.03 40);
+}
+
+.dark {
+  --gold: oklch(0.8 0.13 85);
+  --gold-soft: color-mix(in oklch, var(--gold) 16%, transparent);
+  --background: oklch(0.17 0.026 15);
+  --foreground: oklch(0.965 0.012 85);
+  --card: oklch(0.215 0.03 18);
+  --border: oklch(0.78 0.1 80 / 15%);
+  --muted: oklch(0.27 0.03 20);
+  --muted-foreground: oklch(0.75 0.022 70);
+}
+
+body {
+  background-color: var(--background);
+  /* Warm corner glows + a faint jaali lattice woven into the canvas. */
+  background-image:
+    radial-gradient(60rem 40rem at 110% -10%, color-mix(in oklch, var(--brand) 13%, transparent), transparent 60%),
+    radial-gradient(50rem 36rem at -15% 35%, color-mix(in oklch, var(--gold) 9%, transparent), transparent 62%),
+    repeating-conic-gradient(from 30deg at 50% 50%, color-mix(in oklch, var(--gold) 3.5%, transparent) 0deg 8deg, transparent 8deg 16deg);
+  background-size: auto, auto, 72px 72px;
+  background-attachment: fixed;
+}
+
+/* Display serif takes the headline voice — ornate where it counts. */
+h1, h2, .display-font {
+  font-family: var(--font-display), var(--font-geist-sans), serif;
+  letter-spacing: 0.01em;
+}
+
+/* Gold ornament divider — a hairline with a rotated diamond finial. */
+.ornament-rule {
+  position: relative;
+  height: 14px;
+}
+.ornament-rule::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--gold-soft),
+    color-mix(in oklch, var(--gold) 72%, transparent),
+    var(--gold-soft),
+    transparent
+  );
+}
+.ornament-rule::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--gold);
+  box-shadow: 0 0 12px color-mix(in oklch, var(--gold) 55%, transparent);
+}
+
+/* Double gold frame — for feature cards that deserve a jewel-case feel. */
+.max-frame {
+  position: relative;
+  border: 1px solid color-mix(in oklch, var(--gold) 32%, transparent);
+}
+.max-frame::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in oklch, var(--gold) 14%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Molten gold text — for the wordmark and hero flourishes. */
+.gold-gradient-text {
+  background: linear-gradient(
+    100deg,
+    var(--gold),
+    color-mix(in oklch, var(--gold) 55%, white),
+    var(--gold)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

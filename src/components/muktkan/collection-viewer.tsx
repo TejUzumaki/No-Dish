@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useViewer } from "@/lib/viewer-store";
+import { applyFamilyFilter } from "@/lib/content-rating";
 import { MediaPoster } from "./media-poster";
 import { X, Sparkles } from "lucide-react";
 
@@ -79,7 +80,7 @@ export function CollectionViewer() {
             {/* Titles grid */}
             <div className="relative px-4 pb-16 sm:px-6">
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 md:grid-cols-5 lg:grid-cols-6">
-                {collection.resolve().map((m, i) => (
+                {applyFamilyFilter(collection.resolve()).map((m, i) => (
                   <motion.button
                     key={m.id}
                     initial={{ opacity: 0, y: 14 }}

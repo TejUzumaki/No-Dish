@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { COLLECTIONS } from "@/lib/collections";
+import { applyFamilyFilter } from "@/lib/content-rating";
 import { useViewer } from "@/lib/viewer-store";
 import { MediaPoster } from "./media-poster";
 import { Library, ArrowUpRight } from "lucide-react";
@@ -23,10 +24,11 @@ export function CollectionsRail() {
           <p className="text-sm text-muted-foreground">Themed shelves, curated by the Hall</p>
         </div>
       </div>
+      <div className="ornament-rule mb-4 max-w-md" />
 
       <div className="premium-scroll mask-fade-edges flex gap-4 overflow-x-auto pb-2">
         {COLLECTIONS.map((c, i) => {
-          const items = c.resolve();
+          const items = applyFamilyFilter(c.resolve());
           const preview = items.slice(0, 3);
           return (
             <motion.button

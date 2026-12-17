@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Rozha_One } from "next/font/google";
 import "./globals.css";
 import { ThemeApplier } from "@/components/muktkan/theme-applier";
 
@@ -10,6 +10,13 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+// Devanagari-styled Latin display face — the maximalist headline voice.
+const rozhaOne = Rozha_One({
+  weight: "400",
+  variable: "--font-display",
   subsets: ["latin"],
 });
 
@@ -70,7 +77,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${geistSans.variable} ${geistMono.variable} ${rozhaOne.variable} antialiased bg-background text-foreground`}
       >
         <ThemeApplier />
         {children}
