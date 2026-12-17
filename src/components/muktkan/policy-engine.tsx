@@ -12,7 +12,6 @@
  *   localStorage.setItem("nodish.parent-mode", "1").
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect } from "react";
 import { applyContentPolicy, isParentMode, setParentMode } from "@/lib/content-policy";
 

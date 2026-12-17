@@ -1,4 +1,4 @@
-import GlobalGlobe from "@/components/global-globe";
+import GlobalGlobe from "@/components/muktkan/global-globe";
 
 export const metadata = {
   title: "Live TV — Global Mode · NO-DISH",

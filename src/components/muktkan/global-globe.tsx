@@ -7,7 +7,6 @@
  * URLs rotate upstream. Family safe: news and public channels only.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   useEffect,
   useRef,
@@ -287,7 +286,6 @@ export default function GlobalGlobe() {
   useEffect(() => {
     const video = videoRef.current;
     if (!playing || !playing.src) return;
-    setStreamError(false);
     let cancelled = false;
     const attach = (Hls: any) => {
       if (cancelled || !video) return;
@@ -300,7 +298,7 @@ export default function GlobalGlobe() {
         });
         hlsRef.current = hls;
       } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        video.src = playing.src;
+        video.src = playing.src ?? "";
       } else {
         setStreamError(true);
       }
@@ -352,7 +350,7 @@ export default function GlobalGlobe() {
               <button
                 key={ch.name}
                 type="button"
-                onClick={() => setPlaying(ch)}
+                onClick={() => { setStreamError(false); setPlaying(ch); }}
                 className="indian-chip justify-between"
               >
                 <span>{ch.name}</span>
