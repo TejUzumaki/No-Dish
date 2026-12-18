@@ -364,7 +364,8 @@ h1, h2, .display-font {
   color: transparent;
 }
 
-/* ==== NO-DISH · Indian Maximalism (Phase 1) ==== */
+
+/* ==== NO-DISH · Indian Maximalism (Phase 2) ==== */
 :root {
   --brand: oklch(0.8 0.16 75);
   --ind-saffron: oklch(0.8 0.16 75);
@@ -375,18 +376,33 @@ h1, h2, .display-font {
   --ind-gold: oklch(0.87 0.11 92);
   --ind-night: oklch(0.19 0.04 285);
   --ind-night-2: oklch(0.24 0.05 300);
+  --ind-cream: oklch(0.95 0.03 90);
   --background: var(--ind-night);
-  --foreground: oklch(0.93 0.03 85);
+  --foreground: var(--ind-cream);
 }
 
 body {
   background-color: var(--ind-night);
   background-image:
-    radial-gradient(1200px 700px at 12% -8%, color-mix(in oklch, var(--ind-rani) 22%, transparent), transparent 60%),
-    radial-gradient(1000px 600px at 88% 0%, color-mix(in oklch, var(--ind-saffron) 16%, transparent), transparent 55%),
-    radial-gradient(900px 700px at 50% 110%, color-mix(in oklch, var(--ind-peacock) 20%, transparent), transparent 60%);
+    radial-gradient(1200px 700px at 12% -8%, color-mix(in oklch, var(--ind-rani) 26%, transparent), transparent 60%),
+    radial-gradient(1000px 600px at 88% 0%, color-mix(in oklch, var(--ind-saffron) 20%, transparent), transparent 55%),
+    radial-gradient(900px 700px at 50% 110%, color-mix(in oklch, var(--ind-peacock) 24%, transparent), transparent 60%),
+    repeating-conic-gradient(from 0deg at 50% 42%, rgba(255, 215, 140, 0.04) 0deg 5deg, transparent 5deg 14deg);
   background-attachment: fixed;
-  color: var(--foreground);
+  color: var(--ind-cream);
+}
+
+/* ornamental gold frame around every page */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 10px;
+  border: 1px solid color-mix(in oklch, var(--ind-gold) 38%, transparent);
+  outline: 1px solid color-mix(in oklch, var(--ind-gold) 16%, transparent);
+  outline-offset: 5px;
+  border-radius: 20px;
+  pointer-events: none;
+  z-index: 30;
 }
 
 ::selection {
@@ -396,6 +412,34 @@ body {
 
 h1, h2, h3 {
   font-family: "Rozha One", "Yatra One", Georgia, serif;
+  color: var(--ind-cream);
+  text-shadow: 0 0 24px color-mix(in oklch, var(--ind-saffron) 35%, transparent);
+}
+
+/* every control gets the marigold-to-rani treatment */
+button:not(.indian-dock-btn):not(.indian-disc):not(.indian-book) {
+  font-family: "Mukta", system-ui, sans-serif;
+  border: 1px solid color-mix(in oklch, var(--ind-gold) 55%, transparent) !important;
+  background-image: linear-gradient(160deg, color-mix(in oklch, var(--ind-saffron) 24%, transparent), color-mix(in oklch, var(--ind-rani) 16%, transparent)) !important;
+  color: var(--ind-cream) !important;
+}
+
+button:hover {
+  box-shadow: 0 4px 18px color-mix(in oklch, var(--ind-saffron) 30%, transparent);
+}
+
+input, select, textarea {
+  background: color-mix(in oklch, var(--ind-night-2) 85%, black);
+  border: 1px solid color-mix(in oklch, var(--ind-gold) 40%, transparent);
+  border-radius: 12px;
+  color: var(--ind-cream);
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: color-mix(in oklch, var(--ind-night) 90%, black); }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(var(--ind-saffron), var(--ind-rani));
+  border-radius: 8px;
 }
 
 .indian-heading {
@@ -460,5 +504,126 @@ h1, h2, h3 {
   margin: 18px auto;
   max-width: 420px;
   background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--ind-gold) 60%, transparent), transparent);
+}
+
+/* floating mode dock */
+.indian-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.indian-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-family: "Mukta", system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 14px;
+  color: #231405;
+  background-image: linear-gradient(120deg, var(--ind-saffron), var(--ind-gold) 55%, var(--ind-rani));
+  border: 1px solid color-mix(in oklch, var(--ind-gold) 75%, transparent);
+  box-shadow: 0 6px 24px rgba(255, 170, 60, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+}
+
+.indian-dock-btn:hover { transform: translateY(-2px); }
+
+/* globe zoom controls */
+.indian-zoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 5;
+}
+
+/* the grand library */
+.indian-library { position: relative; min-height: 100dvh; overflow: hidden; }
+.indian-library-bg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.45; }
+.indian-library-content { position: relative; z-index: 2; }
+
+.indian-hall { perspective: 1100px; }
+
+.indian-shelf {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 16px 18px 10px;
+  background: linear-gradient(180deg, rgba(255, 220, 150, 0.08), rgba(0, 0, 0, 0.4));
+  border-top: 2px solid color-mix(in oklch, var(--ind-gold) 50%, transparent);
+  border-bottom: 6px solid color-mix(in oklch, var(--ind-henna) 70%, transparent);
+  border-radius: 8px;
+  transform: rotateX(6deg);
+  overflow-x: auto;
+}
+
+.indian-book {
+  writing-mode: vertical-rl;
+  flex: 0 0 auto;
+  border-radius: 4px 10px 10px 4px;
+  box-shadow: inset -6px 0 12px rgba(0, 0, 0, 0.45), 4px 4px 10px rgba(0, 0, 0, 0.5);
+  color: #fff8ec;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 10px 4px;
+  cursor: pointer;
+  transition: transform 0.25s ease;
+  border: 1px solid rgba(255, 235, 190, 0.35);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.indian-book:hover { transform: translateY(-16px) translateZ(20px); }
+
+.indian-book[data-selected="true"] {
+  transform: translateY(-16px) translateZ(30px) rotate(-4deg);
+  outline: 2px solid var(--ind-gold);
+}
+
+/* disc cascade of featured covers */
+.indian-discs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 14px 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.indian-disc {
+  width: 92px;
+  height: 92px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 3px solid color-mix(in oklch, var(--ind-gold) 55%, transparent);
+  background-size: cover;
+  background-position: center;
+  background-color: var(--ind-night-2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 0 0 6px rgba(10, 16, 31, 0.8);
+  cursor: pointer;
+  transition: all 0.35s ease;
+  opacity: 0.65;
+  padding: 0;
+}
+
+.indian-disc[data-active="true"] {
+  width: 150px;
+  height: 150px;
+  opacity: 1;
+  box-shadow: 0 10px 30px rgba(255, 170, 60, 0.35), inset 0 0 0 8px rgba(10, 16, 31, 0.85);
 }
 /* ==== end Indian Maximalism ==== */
