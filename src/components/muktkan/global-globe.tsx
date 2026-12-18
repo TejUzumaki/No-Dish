@@ -1,8 +1,8 @@
 "use client";
 
-/* GlobalGlobe - Phase 1 "global mode" for Live TV.
- * A hand-drawn Canvas2D orthographic globe: drag to spin, tap a gold marker
- * to select a country, then watch that country's public channels.
+/* GlobalGlobe - global mode for Live TV.
+ * Canvas2D orthographic globe: drag to revolve, scroll or pinch to zoom,
+ * tap a gold marker to select a country, then watch its public channels.
  * Every channel has an official live-page fallback because public stream
  * URLs rotate upstream. Family safe: news and public channels only.
  */
@@ -16,9 +16,7 @@ import {
 
 interface GlobeChannel {
   name: string;
-  /** Best-effort public HLS stream; may change upstream. */
   src?: string;
-  /** Official live page - always available as fallback. */
   page: string;
 }
 
@@ -90,7 +88,10 @@ const COUNTRIES: GlobeCountry[] = [
 export default function GlobalGlobe() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rot = useRef({ lon: 30, lat: 18 });
+  const scaleRef = useRef(1);
   const drag = useRef({ active: false, moved: 0, lastX: 0, lastY: 0 });
+  const pts = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef({ lastDist: 0 });
   const markers = useRef<{ id: string; x: number; y: number }[]>([]);
   const selectedIdRef = useRef<string | null>(null);
   const reduceMotion = useRef(false);
@@ -124,11 +125,18 @@ export default function GlobalGlobe() {
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round((canvas.clientWidth || 640) * dpr);
-      canvas.height = Math.round((canvas.clientHeight || 380) * dpr);
+      canvas.height = Math.round((canvas.clientHeight || 420) * dpr);
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 0.92 : 1.08;
+      scaleRef.current = Math.max(0.8, Math.min(3, scaleRef.current * factor));
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
 
     const project = (lat: number, lon: number, R: number) => {
       const phi = (lat * Math.PI) / 180;
@@ -150,7 +158,7 @@ export default function GlobalGlobe() {
     const render = (t: number) => {
       const w = canvas.width / dpr;
       const h = canvas.height / dpr;
-      const R = Math.min(w, h) * 0.42;
+      const R = Math.min(w, h) * 0.34 * scaleRef.current;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       ctx.save();
@@ -209,6 +217,7 @@ export default function GlobalGlobe() {
 
       const pulse = 0.5 + 0.5 * Math.sin(t / 600);
       const visible: { id: string; x: number; y: number }[] = [];
+      const labelSize = Math.round(Math.min(18, 11 * scaleRef.current));
       for (const country of COUNTRIES) {
         const p = project(country.lat, country.lon, R);
         if (!p) continue;
@@ -225,8 +234,8 @@ export default function GlobalGlobe() {
           ctx.lineWidth = 1.6;
           ctx.stroke();
         }
-        ctx.font = "11px Mukta, system-ui, sans-serif";
-        ctx.fillStyle = isSel ? "#ffe9f1" : "rgba(255, 233, 205, 0.75)";
+        ctx.font = "bold " + labelSize + "px Mukta, system-ui, sans-serif";
+        ctx.fillStyle = isSel ? "#ffe9f1" : "rgba(255, 233, 205, 0.85)";
         ctx.textAlign = "center";
         ctx.fillText(country.name, p.x, p.y - 10);
       }
@@ -241,7 +250,9 @@ export default function GlobalGlobe() {
         raf = requestAnimationFrame(loop);
         if (t - last < 33) return;
         last = t;
-        if (!drag.current.active) rot.current.lon += 0.0016;
+        if (!drag.current.active && pts.current.size < 2) {
+          rot.current.lon += 0.0016 / scaleRef.current;
+        }
         render(t);
       };
       raf = requestAnimationFrame(loop);
@@ -249,14 +260,37 @@ export default function GlobalGlobe() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      canvas.removeEventListener("wheel", onWheel);
     };
   }, []);
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-    drag.current = { active: true, moved: 0, lastX: e.clientX, lastY: e.clientY };
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     e.currentTarget.setPointerCapture(e.pointerId);
+    if (pts.current.size === 1) {
+      drag.current = { active: true, moved: 0, lastX: e.clientX, lastY: e.clientY };
+    } else {
+      drag.current.active = false;
+      const [a, b] = [...pts.current.values()];
+      pinch.current.lastDist = Math.hypot(a.x - b.x, a.y - b.y);
+    }
   };
+
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!pts.current.has(e.pointerId)) return;
+    pts.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.current.size >= 2) {
+      const [a, b] = [...pts.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch.current.lastDist > 0) {
+        scaleRef.current = Math.max(
+          0.8,
+          Math.min(3, scaleRef.current * (dist / pinch.current.lastDist)),
+        );
+      }
+      pinch.current.lastDist = dist;
+      return;
+    }
     if (!drag.current.active) return;
     const dx = e.clientX - drag.current.lastX;
     const dy = e.clientY - drag.current.lastY;
@@ -266,10 +300,14 @@ export default function GlobalGlobe() {
     rot.current.lon += dx * 0.005;
     rot.current.lat = Math.max(-60, Math.min(60, rot.current.lat + dy * 0.005));
   };
+
   const onPointerUp = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const wasSingle = pts.current.size === 1;
+    pts.current.delete(e.pointerId);
+    pinch.current.lastDist = 0;
     const wasDrag = drag.current.moved > 6;
     drag.current.active = false;
-    if (wasDrag) return;
+    if (!wasSingle || wasDrag) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -328,29 +366,63 @@ export default function GlobalGlobe() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="indian-card overflow-hidden">
+      <div className="indian-card relative overflow-hidden">
         <canvas
           ref={canvasRef}
-          className="h-[380px] w-full cursor-grab touch-none active:cursor-grabbing"
+          className="h-[420px] w-full cursor-grab touch-none active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={() => (drag.current.active = false)}
+          onPointerCancel={(e) => {
+            pts.current.delete(e.pointerId);
+            pinch.current.lastDist = 0;
+            drag.current.active = false;
+          }}
         />
+        <div className="indian-zoom">
+          <button
+            type="button"
+            className="indian-chip"
+            aria-label="Zoom in"
+            onClick={() => {
+              scaleRef.current = Math.min(3, scaleRef.current * 1.25);
+            }}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            className="indian-chip"
+            aria-label="Zoom out"
+            onClick={() => {
+              scaleRef.current = Math.max(0.8, scaleRef.current / 1.25);
+            }}
+          >
+            −
+          </button>
+        </div>
         <p className="px-4 pb-3 text-center text-xs opacity-70">
-          Drag to spin · tap a gold marker to open that country
+          Drag to revolve · scroll or pinch to zoom · tap a gold marker
         </p>
       </div>
 
       {selected ? (
         <div className="indian-card p-4">
-          <h2 className="indian-heading text-xl">{selected.name}</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="indian-heading text-xl">{selected.name}</h2>
+            <button type="button" className="indian-chip" onClick={() => setSelectedId(null)}>
+              Back to globe
+            </button>
+          </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {selected.channels.map((ch) => (
               <button
                 key={ch.name}
                 type="button"
-                onClick={() => { setStreamError(false); setPlaying(ch); }}
+                onClick={() => {
+                  setStreamError(false);
+                  setPlaying(ch);
+                }}
                 className="indian-chip justify-between"
               >
                 <span>{ch.name}</span>

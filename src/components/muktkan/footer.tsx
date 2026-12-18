@@ -187,6 +187,10 @@ export function Footer() {
           </div>
         </div>
       </div>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <a className="indian-chip" href="/tv/global">Global TV</a>
+        <a className="indian-chip" href="/library">3D Library</a>
+      </div>
     </footer>
   );
 }

@@ -97,3 +97,34 @@ export function applyContentPolicy<T extends RateableItem>(
   }
   return [...family, ...restricted];
 }
+
+/* Walks any JSON payload and applies the policy to every item list inside.
+ * Server-safe: no window access. Used by the API route wrappers. */
+export function applyPolicyToPayload(data: unknown, query?: string | null): unknown {
+  const walk = (value: unknown, depth: number): unknown => {
+    if (depth > 4 || value == null) return value;
+    if (Array.isArray(value)) {
+      const objects = value.filter(
+        (entry) => entry && typeof entry === "object" && !Array.isArray(entry),
+      ) as RateableItem[];
+      if (
+        objects.length > 0 &&
+        objects.some(
+          (e) => typeof e.title === "string" || typeof e.name === "string",
+        )
+      ) {
+        return applyContentPolicy(value as RateableItem[], query);
+      }
+      return value.map((v) => walk(v, depth + 1));
+    }
+    if (typeof value === "object") {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        out[k] = walk(v, depth + 1);
+      }
+      return out;
+    }
+    return value;
+  };
+  return walk(data, 0);
+}
