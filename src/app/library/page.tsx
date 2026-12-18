@@ -1,225 +1,277 @@
 "use client";
 
-/* The Grand Library - books become a walk-in 3D library hall:
- * an InkGarden ASCII backdrop, a disc-cascade of featured covers, and
- * pull-out book spines on ornate shelves. Titles come from Project
- * Gutenberg and pass through the family policy first. Tap a book, then
- * open it at Project Gutenberg. */
-
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import InkGarden from "@/components/muktkan/ink-garden";
-import { applyContentPolicy } from "@/lib/content-policy";
 
-interface GutBook {
-  id: number;
-  title: string;
-  authors: { name: string }[];
-  summaries?: string[];
-  formats: Record<string, string>;
+type Item = Record<string, unknown>;
+
+const GENRES = ["Classics", "Adventure", "Mystery", "Romance", "Science", "History", "Poetry", "Philosophy"];
+const SHELF_Z = [700, 1350, 2000, 2650];
+const MAX_CAM = 2400;
+
+function isRecord(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null;
 }
 
-const SPINES: Array<[string, string]> = [
-  ["#5b3a1e", "#8a5a2b"], ["#2f3a4a", "#4a5f7a"], ["#5d2144", "#8a3a6b"],
-  ["#1f4e39", "#2f7a56"], ["#6b2a1f", "#9a4530"], ["#3d2f6b", "#5f4a9a"],
-  ["#6b5a1f", "#9a8a3a"], ["#243a6b", "#3a5a9a"],
-];
+function extractArray(j: unknown): Item[] {
+  if (Array.isArray(j)) return j.filter(isRecord);
+  if (isRecord(j)) {
+    for (const k of ["items", "results", "books", "data", "list"]) {
+      const v = j[k];
+      if (Array.isArray(v)) return v.filter(isRecord);
+    }
+  }
+  return [];
+}
 
-function hashText(text: string): number {
+function pickString(obj: Item, keys: string[]): string | undefined {
+  for (const k of keys) {
+    const v = obj[k];
+    if (typeof v === "string" && v.trim()) return v;
+    if (typeof v === "number") return String(v);
+  }
+  return undefined;
+}
+
+function bookId(b: Item): string | undefined {
+  return pickString(b, ["id", "book_id", "bookId", "gutenberg_id", "gutenbergId"]);
+}
+
+function bookTitle(b: Item): string {
+  return pickString(b, ["title", "name"]) ?? "Untitled";
+}
+
+function bookAuthor(b: Item): string {
+  const a = pickString(b, ["author", "creator", "writer"]);
+  if (a) return a;
+  const arr = b["authors"];
+  if (Array.isArray(arr)) {
+    const names = arr
+      .map((x) => (isRecord(x) ? pickString(x, ["name"]) ?? "" : String(x)))
+      .filter(Boolean);
+    if (names.length) return names.slice(0, 2).join(", ");
+  }
+  return "Unknown author";
+}
+
+function bookCover(b: Item): string | undefined {
+  const direct = pickString(b, ["cover", "image", "thumbnail", "coverUrl", "cover_url"]);
+  if (direct) return direct;
+  const formats = b["formats"];
+  if (isRecord(formats)) return pickString(formats, ["image/jpeg", "image/png"]);
+  return undefined;
+}
+
+function hashHue(s: string): number {
   let h = 0;
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
-  return Math.abs(h);
-}
-
-function authorNames(book: GutBook): string {
-  return book.authors.map((a) => a.name).join(", ") || "Unknown";
-}
-
-function coverOf(book: GutBook): string | null {
-  return book.formats["image/jpeg"] ?? null;
-}
-
-function cleanSummary(book: GutBook): string | null {
-  const raw = book.summaries?.[0];
-  if (!raw) return null;
-  const text = raw.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  return text.length > 420 ? text.slice(0, 420) + "…" : text;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+  return h;
 }
 
 export default function LibraryPage() {
-  const [books, setBooks] = useState<GutBook[]>([]);
-  const [activeId, setActiveId] = useState<number | null>(null);
-  const [discIndex, setDiscIndex] = useState(0);
+  const [books, setBooks] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cam, setCam] = useState(0);
+  const [yaw, setYaw] = useState(0);
+  const [selected, setSelected] = useState<Item | null>(null);
+  const [reading, setReading] = useState(false);
+  const [text, setText] = useState<string | null>(null);
+  const [textError, setTextError] = useState<string | null>(null);
+  const drag = useRef<{ x: number; yaw: number } | null>(null);
+  const pinch = useRef<number | null>(null);
 
   useEffect(() => {
     let alive = true;
-    fetch("https://gutendex.com/books/?sort=popular")
+    fetch("/api/books")
       .then((r) => r.json())
-      .then((data: { results?: GutBook[] }) => {
+      .then((j: unknown) => {
         if (!alive) return;
-        setBooks(applyContentPolicy(data.results ?? []));
+        setBooks(extractArray(j).slice(0, 48));
         setLoading(false);
       })
       .catch(() => {
         if (alive) setLoading(false);
       });
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, []);
 
-  const featured = useMemo(
-    () => books.filter((b) => coverOf(b)).slice(0, 9),
-    [books],
-  );
+  const stepCam = useCallback((delta: number) => {
+    setCam((v) => Math.max(0, Math.min(MAX_CAM, v + delta)));
+  }, []);
 
-  useEffect(() => {
-    if (featured.length < 2) return;
-    const timer = setInterval(
-      () => setDiscIndex((i) => (i + 1) % featured.length),
-      3600,
-    );
-    return () => clearInterval(timer);
-  }, [featured]);
+  const readBook = useCallback(async (b: Item) => {
+    setReading(true);
+    setText(null);
+    setTextError(null);
+    const id = bookId(b);
+    const attempts: string[] = [];
+    const explicit = pickString(b, ["text_url", "textUrl", "txt", "content_url"]);
+    if (explicit) attempts.push(`/api/book-text?url=${encodeURIComponent(explicit)}`);
+    if (id) {
+      attempts.push(`/api/book-text?id=${encodeURIComponent(id)}`);
+      attempts.push(`/api/book-text?url=${encodeURIComponent(`https://www.gutenberg.org/cache/epub/${id}/pg${id}.txt`)}`);
+      attempts.push(`/api/book-text?url=${encodeURIComponent(`https://www.gutenberg.org/files/${id}/${id}-0.txt`)}`);
+    }
+    for (const u of attempts) {
+      try {
+        const r = await fetch(u);
+        if (!r.ok) continue;
+        let body = await r.text();
+        if (body.trim().startsWith("{")) {
+          try {
+            const j = JSON.parse(body) as Item;
+            const inner = pickString(j, ["text", "content", "body", "bookText", "book_text"]);
+            if (inner) body = inner;
+          } catch {
+            /* not JSON, keep raw */
+          }
+        }
+        if (body.trim().length > 200) {
+          setText(body.slice(0, 400000));
+          return;
+        }
+      } catch {
+        /* try the next source */
+      }
+    }
+    setTextError("Could not fetch the text right now — check the connection and try again.");
+  }, []);
 
-  const shelves = useMemo(
-    () =>
-      [books.slice(9, 21), books.slice(21, 33), books.slice(33, 45)].filter(
-        (s) => s.length > 0,
-      ),
-    [books],
-  );
+  const units = useMemo(() => {
+    const out: { books: Item[]; genre: string; side: "left" | "right"; z: number }[] = [];
+    const per = 6;
+    for (let i = 0; i < 8; i++) {
+      out.push({
+        books: books.slice(i * per, i * per + per),
+        genre: GENRES[i % GENRES.length] ?? "Stacks",
+        side: i % 2 === 0 ? "left" : "right",
+        z: SHELF_Z[Math.floor(i / 2)] ?? 700,
+      });
+    }
+    return out;
+  }, [books]);
 
-  const active = books.find((b) => b.id === activeId) ?? null;
+  const selTitle = selected ? bookTitle(selected) : "";
+  const selAuthor = selected ? bookAuthor(selected) : "";
+  const selCover = selected ? bookCover(selected) : undefined;
 
   return (
-    <main className="indian-library">
-      <InkGarden className="indian-library-bg" cellSize={9} />
-      <div className="indian-library-content indian-page">
-        <header className="indian-page-head">
-          <span className="indian-chip">The Grand Library</span>
-          <h1 className="indian-heading">Walk Among the Shelves</h1>
-          <p className="indian-sub">
-            Family friendly titles first · hover a spine to pull it out · tap to open
-          </p>
-          <div className="indian-divider" />
-        </header>
+    <main
+      className="hall"
+      onWheel={(e) => stepCam(e.deltaY < 0 ? 300 : -300)}
+      onTouchStart={(e) => {
+        if (e.touches.length === 2) {
+          const a = e.touches[0];
+          const b = e.touches[1];
+          if (a && b) pinch.current = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        } else {
+          const t = e.touches[0];
+          drag.current = t ? { x: t.clientX, yaw } : null;
+        }
+      }}
+      onTouchMove={(e) => {
+        if (e.touches.length === 2 && pinch.current !== null) {
+          const a = e.touches[0];
+          const b = e.touches[1];
+          if (a && b) {
+            const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+            const ratio = dist / pinch.current;
+            if (ratio > 1.15) { stepCam(300); pinch.current = dist; }
+            else if (ratio < 0.87) { stepCam(-300); pinch.current = dist; }
+          }
+        } else {
+          const t = e.touches[0];
+          const d0 = drag.current;
+          if (t && d0) setYaw(d0.yaw + (t.clientX - d0.x) * 0.12);
+        }
+      }}
+      onTouchEnd={() => { pinch.current = null; drag.current = null; }}
+      onMouseDown={(e) => { drag.current = { x: e.clientX, yaw }; }}
+      onMouseMove={(e) => {
+        const d0 = drag.current;
+        if (d0 && e.buttons) setYaw(d0.yaw + (e.clientX - d0.x) * 0.12);
+      }}
+      onMouseUp={() => { drag.current = null; }}
+    >
+      <div className="hall-ink"><InkGarden cellSize={9} renderMode="dither" tint="#3ca6ff" /></div>
 
-        {featured.length > 0 ? (
-          <section className="indian-card p-4">
-            <h2 className="indian-heading text-lg">Featured Volumes</h2>
-            <div className="indian-discs">
-              <button
-                type="button"
-                className="indian-chip"
-                aria-label="Previous"
-                onClick={() =>
-                  setDiscIndex((i) => (i - 1 + featured.length) % featured.length)
-                }
-              >
-                ‹
-              </button>
-              {featured.map((book, i) => (
-                <button
-                  key={book.id}
-                  type="button"
-                  className="indian-disc"
-                  data-active={i === discIndex ? "true" : "false"}
-                  style={
-                    coverOf(book)
-                      ? { backgroundImage: "url(" + coverOf(book) + ")" }
-                      : undefined
-                  }
-                  onClick={() => {
-                    setDiscIndex(i);
-                    setActiveId(book.id);
-                  }}
-                  aria-label={book.title}
-                />
+      <div className="hall-world" style={{ transform: `translateZ(${cam}px) rotateY(${yaw}deg)` }}>
+        <div className="hall-floor" />
+        <div className="hall-backwall">Reading Room</div>
+        {units.map((u, ui) => (
+          <div
+            key={ui}
+            className={`shelf-unit shelf-${u.side}`}
+            style={{
+              transform: `translate(-50%, -50%) translateX(${u.side === "left" ? -620 : 620}px) translateZ(${u.z}px) rotateY(${u.side === "left" ? 90 : -90}deg)`,
+            }}
+          >
+            <div className="shelf-plate">{u.genre}</div>
+            <div className="shelf-frame">
+              {[0, 1].map((row) => (
+                <div key={row} className="shelf-row">
+                  {u.books.slice(row * 3, row * 3 + 3).map((b, bi) => {
+                    const title = bookTitle(b);
+                    const hue = hashHue(title);
+                    return (
+                      <button
+                        key={bi}
+                        className={`spine${selected === b ? " book-out" : ""}`}
+                        style={{
+                          background: `linear-gradient(180deg, hsl(${hue}, 45%, 34%), hsl(${hue}, 50%, 20%))`,
+                          height: `${150 + ((hue * 7) % 60)}px`,
+                        }}
+                        onClick={(e) => { e.stopPropagation(); setSelected(b); }}
+                      >
+                        {title.slice(0, 18)}
+                      </button>
+                    );
+                  })}
+                </div>
               ))}
-              <button
-                type="button"
-                className="indian-chip"
-                aria-label="Next"
-                onClick={() => setDiscIndex((i) => (i + 1) % featured.length)}
-              >
-                ›
-              </button>
             </div>
-            {featured[discIndex] ? (
-              <p className="text-center text-sm">
-                <strong>{featured[discIndex].title}</strong> ·{" "}
-                {authorNames(featured[discIndex])}
-              </p>
-            ) : null}
-          </section>
-        ) : null}
-
-        {loading ? (
-          <p className="mt-6 text-center text-sm opacity-70">Lighting the lamps…</p>
-        ) : null}
-
-        <div className="indian-hall mt-6 flex flex-col gap-6">
-          {shelves.map((shelf, si) => (
-            <section key={si} className="indian-shelf" aria-label={"Shelf " + (si + 1)}>
-              {shelf.map((book) => {
-                const h = hashText(book.title + book.id);
-                const pair = SPINES[h % SPINES.length];
-                return (
-                  <button
-                    key={book.id}
-                    type="button"
-                    className="indian-book"
-                    data-selected={activeId === book.id ? "true" : "false"}
-                    style={{
-                      background: "linear-gradient(90deg, " + pair[0] + ", " + pair[1] + ")",
-                      width: 24 + (h % 3) * 9 + "px",
-                      height: 150 + (h % 5) * 8 + "px",
-                    }}
-                    onClick={() => setActiveId(book.id)}
-                  >
-                    {book.title}
-                  </button>
-                );
-              })}
-            </section>
-          ))}
-        </div>
-
-        {active ? (
-          <section className="indian-card mt-6 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="indian-heading text-xl">{active.title}</h2>
-                <p className="indian-sub">{authorNames(active)}</p>
-              </div>
-              <button type="button" className="indian-chip" onClick={() => setActiveId(null)}>
-                Close
-              </button>
-            </div>
-            {coverOf(active) ? (
-              <img
-                src={coverOf(active) as string}
-                alt={active.title}
-                className="mt-3 max-h-72 rounded-xl"
-              />
-            ) : null}
-            {cleanSummary(active) ? (
-              <p className="mt-3 text-sm opacity-90">{cleanSummary(active)}</p>
-            ) : null}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <a
-                className="indian-chip"
-                href={"https://www.gutenberg.org/ebooks/" + active.id}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open at Project Gutenberg
-              </a>
-            </div>
-          </section>
-        ) : null}
+          </div>
+        ))}
       </div>
+
+      {cam < 120 && !loading && (
+        <div className="hall-hint">Scroll or pinch to walk in • drag to look around • tap a spine to pull a book out</div>
+      )}
+      {loading && <p className="hall-hint">Building the library…</p>}
+
+      {selected && (
+        <aside className="lib-panel">
+          <button className="lib-close" onClick={() => setSelected(null)}>×</button>
+          <div className="lib-cover">
+            {selCover && (
+              <img
+                src={selCover}
+                alt={selTitle}
+                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
+            )}
+          </div>
+          <h2 className="indian-heading">{selTitle}</h2>
+          <p className="lib-author">{selAuthor}</p>
+          <button className="indian-chip" onClick={() => readBook(selected)}>Read this book</button>
+          <Link href="/classic" className="lib-gridlink">Grid view →</Link>
+        </aside>
+      )}
+
+      {reading && (
+        <div className="reader-overlay" onClick={() => setReading(false)}>
+          <div className="reader-box" onClick={(e) => e.stopPropagation()}>
+            <button className="lib-close" onClick={() => setReading(false)}>×</button>
+            <h2 className="indian-heading">{selTitle}</h2>
+            {textError && <p className="lib-author">{textError}</p>}
+            <div className="reader-text">{text ?? (textError ? null : "Fetching the pages…")}</div>
+          </div>
+        </div>
+      )}
+
+      <Link href="/" className="hall-crumb">← Foyer</Link>
+      <Link href="/classic" className="hall-crumb hall-crumb-2">Grid view</Link>
     </main>
   );
 }

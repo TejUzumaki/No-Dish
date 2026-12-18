@@ -1,3 +1,4 @@
+import CountryGate from "@/components/muktkan/country-gate";
 import PolicyEngine from "@/components/muktkan/policy-engine"
 import IndianDock from "@/components/muktkan/indian-dock"
 import type { Metadata } from "next";
@@ -82,6 +83,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${rozhaOne.variable} antialiased bg-background text-foreground`}
       >
       <PolicyEngine />
+      <CountryGate />
       <IndianDock />
         <ThemeApplier />
         {children}
